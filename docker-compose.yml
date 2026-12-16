@@ -1,0 +1,93 @@
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    container_name: assistant-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-assistant}
+      POSTGRES_USER: ${POSTGRES_USER:-assistant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db-password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-assistant} -d ${POSTGRES_DB:-assistant}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+    container_name: assistant-api
+    env_file:
+      - .env
+    environment:
+      OPENCODE_BIN: /usr/local/bin/opencode
+      HOME: /root
+      SIGNAL_CLI_BIN: ${SIGNAL_CLI_BIN:-signal-cli}
+      SIGNAL_CONFIG_ROOT: /signal-profiles
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/app
+      # Optional: mount OpenCode binary/config if you use the OpenCode CLI provider.
+      # - /home/test/.opencode/bin/opencode:/usr/local/bin/opencode:ro
+      # - /home/test/.config/opencode:/root/.config/opencode:ro
+      # - /home/test/.local/share/opencode:/root/.local/share/opencode
+      # Optional: mount signal-cli + Java runtime + per-user signal profiles.
+      # - /opt/signal-cli:/opt/signal-cli:ro
+      # - /srv/signal-profiles:/signal-profiles
+    ports:
+      - "127.0.0.1:8000:8000"
+    extra_hosts:
+      - "host.containers.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./backend
+    container_name: assistant-worker
+    env_file:
+      - .env
+    environment:
+      OPENCODE_BIN: /usr/local/bin/opencode
+      HOME: /root
+      SIGNAL_CLI_BIN: ${SIGNAL_CLI_BIN:-signal-cli}
+      SIGNAL_CONFIG_ROOT: /signal-profiles
+    command: python -m app.workers.runner
+    volumes:
+      - ./backend:/app
+      # Optional: mount OpenCode binary/config if you use the OpenCode CLI provider.
+      # - /home/test/.opencode/bin/opencode:/usr/local/bin/opencode:ro
+      # - /home/test/.config/opencode:/root/.config/opencode:ro
+      # - /home/test/.local/share/opencode:/root/.local/share/opencode
+      # Optional: mount signal-cli + Java runtime + per-user signal profiles.
+      # - /opt/signal-cli:/opt/signal-cli:ro
+      # - /srv/signal-profiles:/signal-profiles
+    extra_hosts:
+      - "host.containers.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    image: docker.io/library/nginx:1.27-alpine
+    container_name: assistant-web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
