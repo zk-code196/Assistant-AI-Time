@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm ci && npm run build
+
+      - name: Build release archive
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          PREFIX="assistant-ai-time-${VERSION}"
+          mkdir -p release
+          git archive --prefix="${PREFIX}/" HEAD -o /tmp/source.tar
+          tar xf /tmp/source.tar -C /tmp
+          mkdir -p "/tmp/${PREFIX}/frontend"
+          cp -a frontend/dist "/tmp/${PREFIX}/frontend/dist"
+          printf '%s\n' "$VERSION" > "/tmp/${PREFIX}/VERSION"
+          tar czf "release/${PREFIX}.tar.gz" -C /tmp "$PREFIX"
+          (cd release && sha256sum "${PREFIX}.tar.gz" > "${PREFIX}.tar.gz.sha256")
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.tar.gz
+            release/*.sha256
+          generate_release_notes: true

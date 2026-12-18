@@ -11,3 +11,15 @@ node_modules/
 frontend/dist/
 .DS_Store
 *.log
+
+# Local secrets and backups (never publish)
+.env.*
+!.env.example
+*.sql
+*.pem
+*.key
+
+# Release artifacts
+dist-release/
+*.tar.gz
+*.sha256

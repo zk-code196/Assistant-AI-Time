@@ -29,14 +29,38 @@ podman compose version
 
 ## 2. Get the project
 
-Place the project in a directory, for example:
+### Option A: release tarball (recommended)
+
+Download the archive and checksum from GitHub Releases, verify it, then unpack:
 
 ```bash
-mkdir -p /home/test/Project/Assistant
-cd /home/test/Project/Assistant
+VERSION=0.1.0
+curl -fsSLO "https://github.com/zk-code196/Assistant-AI-Time/releases/download/v${VERSION}/assistant-ai-time-${VERSION}.tar.gz"
+curl -fsSLO "https://github.com/zk-code196/Assistant-AI-Time/releases/download/v${VERSION}/assistant-ai-time-${VERSION}.tar.gz.sha256"
+sha256sum -c "assistant-ai-time-${VERSION}.tar.gz.sha256"
+tar xzf "assistant-ai-time-${VERSION}.tar.gz"
+cd "assistant-ai-time-${VERSION}"
 ```
 
-If you are using this repository copy, you are already in the project directory.
+The tarball contains the prebuilt frontend, so Node/npm is not needed on the target machine.
+
+### Option B: build from source
+
+```bash
+git clone https://github.com/zk-code196/Assistant-AI-Time.git
+cd Assistant-AI-Time
+(cd frontend && npm ci && npm run build)
+```
+
+### Option C: automated install (both options)
+
+From the project root, run:
+
+```bash
+./scripts/install.sh
+```
+
+The script creates `.env` with generated secrets only when it does not exist yet, builds the images, applies database migrations, starts the stack, and checks API health. It is safe to re-run after an update.
 
 ## 3. Configure environment
 
@@ -159,6 +183,8 @@ podman compose build
 podman compose run --rm api alembic upgrade head
 podman compose up -d
 ```
+
+Or re-run `./scripts/install.sh` after updating the source or unpacking a newer release tarball.
 
 ## 9. Backup / restore (PostgreSQL)
 

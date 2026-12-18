@@ -29,6 +29,15 @@ Assistant AI Time is a self-hosted web portal for managing personal AI-assisted 
 - Database: PostgreSQL 16
 - Runtime: Podman + podman-compose (Nginx, PostgreSQL, API, worker containers)
 
+## Installation
+
+Two supported ways to install on another Linux machine:
+
+1. **Release tarball (recommended)** - download `assistant-ai-time-<version>.tar.gz` and its `.sha256` file from [GitHub Releases](https://github.com/zk-code196/Assistant-AI-Time/releases), verify it with `sha256sum -c`, unpack, then run `./scripts/install.sh`. The archive includes the prebuilt frontend, so Node/npm is not required.
+2. **From source** - `git clone` this repository, build the frontend with `npm ci && npm run build` inside `frontend/`, then run `./scripts/install.sh`.
+
+See [Install.md](./Install.md) for prerequisites, configuration, and upgrade steps.
+
 ## Quick start (Podman)
 
 See [Install.md](./Install.md) for full installation and configuration details.
@@ -48,6 +57,7 @@ Open `http://localhost:8080` (or the configured host/port).
 ## Documentation
 
 - [Install.md](./Install.md) - installation, configuration, TLS, operations
+- [Manual.md](./Manual.md) - quick reference for portal and container operations
 - [Agent.md](./Agent.md) - project rules/notes for coding agents
 - [Tools.md](./Tools.md) - tools and technologies
 - [Skills.md](./Skills.md) - project capabilities/skills map
