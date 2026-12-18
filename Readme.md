@@ -1,5 +1,7 @@
 # Assistant AI Time
 
+This repository and system was created with the dominant role of OpenCode/Big Pickle LLM.
+
 Assistant AI Time is a self-hosted web portal for managing personal AI-assisted tasks. Each user has an isolated account, can create one-time or recurring tasks, run them manually or on a schedule, and receive result notifications.
 
 ## What the project includes
