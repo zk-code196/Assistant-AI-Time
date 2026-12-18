@@ -939,7 +939,7 @@ function ChatPage({ user }: { user: User }) {
           <button className={mode==='task_draft'?'primary':''} onClick={()=>setMode('task_draft')}>{t('chat.btn.task')}</button>
         </div>
         <div className="chat-box">
-          {messages.map((m,i)=>(<div className="msg" key={i}><div className="role">{m.role==='user' ? user.display_name : t('app.name') + ' AI'}</div><div>{m.content}</div></div>))}
+          {messages.map((m,i)=>(<div className="msg" key={i}><div className="role">{m.role==='user' ? user.display_name : t('app.name')}</div><div>{m.content}</div></div>))}
         </div>
         <form onSubmit={send} style={{marginTop:12}}>
           <label>{t('chat.message')}</label>

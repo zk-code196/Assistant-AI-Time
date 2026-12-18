@@ -1,7 +1,7 @@
-# Agent.md - Assistant Project
+# Agent.md - Assistant AI Time Project
 
 ## Purpose
-This repository contains the MVP of **Assistant**: a self-hosted web portal where users register, manage their own AI-assisted tasks, run them on a schedule or manually, and receive notifications.
+This repository contains the MVP of **Assistant AI Time**: a self-hosted web portal where users register, manage their own AI-assisted tasks, run them on a schedule or manually, and receive notifications.
 
 ## Core rules
 - Stack: Nginx + FastAPI (Python) + React + PostgreSQL + DB worker + Podman Compose. No Redis in MVP.

@@ -2,14 +2,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    app_name: str = "Assistant"
+    app_name: str = "Assistant AI Time"
     app_env: str = "dev"
     secret_key: str = "change-me-secret-key"
     master_key: str = "change-me"
     base_url: str = "http://localhost:8080"
     tz: str = "Europe/Warsaw"
 
-    database_url: str = "postgresql+psycopg://asystent:asystent@localhost:5432/asystent"
+    database_url: str = "postgresql+psycopg://assistant:assistant@localhost:5432/assistant"
 
     access_token_expire_minutes: int = 60
     session_cookie_name: str = "assistant_session"

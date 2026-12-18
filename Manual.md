@@ -1,4 +1,4 @@
-ASSISTANT - QUICK CHEATSHEET
+ASSISTANT AI TIME - QUICK CHEATSHEET
 ============================
 
 Project directory (always run compose commands here):
@@ -150,6 +150,6 @@ Create first admin (if missing):
 Health check:
   podman exec assistant-api python -c \
     "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/api/health').read().decode())"
-  Expected: {"status":"ok","app":"Assistant"}
+  Expected: {"status":"ok","app":"Assistant AI Time"}
 
 Do not commit real secrets (.env, keys, tokens, DB passwords).

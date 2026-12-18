@@ -1,6 +1,6 @@
-# Assistant
+# Assistant AI Time
 
-Assistant is a self-hosted web portal for managing personal AI-assisted tasks. Each user has an isolated account, can create one-time or recurring tasks, run them manually or on a schedule, and receive result notifications.
+Assistant AI Time is a self-hosted web portal for managing personal AI-assisted tasks. Each user has an isolated account, can create one-time or recurring tasks, run them manually or on a schedule, and receive result notifications.
 
 ## What the project includes
 

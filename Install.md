@@ -1,6 +1,6 @@
-# Install.md - Assistant (Podman)
+# Install.md - Assistant AI Time (Podman)
 
-This guide installs the **Assistant** project on a Linux server using **Podman + podman-compose**.
+This guide installs the **Assistant AI Time** project on a Linux server using **Podman + podman-compose**.
 The default setup runs PostgreSQL, API, worker, and Nginx as containers.
 
 ## 1. Requirements
