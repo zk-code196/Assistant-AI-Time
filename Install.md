@@ -15,66 +15,88 @@ The default setup runs PostgreSQL, API, worker, and Nginx as containers.
 
 ### Install base packages (Debian/Ubuntu)
 
-
+```bash
+sudo apt-get update
+sudo apt-get install -y podman podman-compose git
+```
 
 Verify:
 
-podman version 5.4.2
-Docker Compose version 2.26.1-4
+```bash
+podman --version
+podman compose version
+```
 
 ## 2. Get the project
 
 Place the project in a directory, for example:
 
-
+```bash
+mkdir -p /home/test/Project/Assistant
+cd /home/test/Project/Assistant
+```
 
 If you are using this repository copy, you are already in the project directory.
 
 ## 3. Configure environment
 
-Create  from the template:
+Create `.env` from the template:
 
+```bash
+cp .env.example .env
+```
 
+Edit `.env` and set at least:
 
-Edit  and set at least:
-
--  - long random secret (JWT/signing)
--  - Fernet key (encrypts stored task secrets)
--  - PostgreSQL password
--  - must match PostgreSQL credentials/host/db
--  - public/local URL (e.g. )
--  - timezone
+- `SECRET_KEY` - long random secret (JWT/signing)
+- `MASTER_KEY` - Fernet key (encrypts stored task secrets)
+- `POSTGRES_PASSWORD` - PostgreSQL password
+- `DATABASE_URL` - must match PostgreSQL credentials/host/db
+- `BASE_URL` - public/local URL (e.g. `https://super.rf.pl`)
+- `TZ` - timezone
 
 Generate secrets:
 
-HIfgS289C9p3faAFtlD_aUZ6DViGUJNDuZvzt8iGBgRbW1Ry8ccxHpyw_LaZ75Q6
-CWDbnfV8QIdlEXlCsf2JCl4yQ8f3ceBfMX6eoHt2Bx8=
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
 
 ### Important notes
 
-- Do not commit .
--  is for local development only. Never enable it on a shared/LAN/public host.
-- For Ollama running on the host, the default is .
+- Do not commit `.env`.
+- `AUTH_DEV_SHOW_CODES=true` is for local development only. Never enable it on a shared/LAN/public host.
+- For Ollama running on the host, default CLI mode uses `OLLAMA_BIN=ollama` and `OLLAMA_HOST=http://host.containers.internal:11434`.
 
 ## 4. Start the stack (Podman)
 
-From the project root ():
+From the project root (`/home/test/Project/Assistant`):
 
-
+```bash
+podman compose build
+podman compose up -d db
+podman compose run --rm api alembic upgrade head
+podman compose up -d
+```
 
 Check status:
 
-
+```bash
+podman compose ps
+podman compose logs -f api
+```
 
 Open the app:
 
-- 
+- `http://localhost:8080` (or your configured public URL)
 
 ## 5. Create the first admin user
 
 After migrations and a running API:
 
-
+```bash
+podman compose run --rm api python create_admin.py
+```
 
 Then sign in with the created admin account.
 
@@ -82,58 +104,80 @@ Then sign in with the created admin account.
 
 ### OpenCode CLI (LLM provider)
 
-If you use , mount the OpenCode binary and config into  and  in  (see commented volume examples), and set:
+If you use `LLM_PROVIDER=opencode`, mount the OpenCode binary and config into `api` and `worker` in `docker-compose.yml` and set:
 
-- 
-- 
+- `OPENCODE_BIN=/usr/local/bin/opencode`
+- `OPENCODE_MODEL=...`
 
 ### Ollama (LLM provider)
 
+Default mode is **CLI** (same contact style as OpenCode): the app runs `ollama run` / `ollama list`.
+
 Run Ollama on the host and set:
 
-- 
-- 
-- 
+- `LLM_PROVIDER=ollama`
+- `OLLAMA_MODE=cli`
+- `OLLAMA_BIN=ollama` (or mounted path inside container)
+- `OLLAMA_HOST=http://host.containers.internal:11434` (host Ollama service)
+- `OLLAMA_MODEL=<installed-model>`
+
+Mount the host `ollama` binary into `api`/`worker` (see `docker-compose.yml`).
+
+Optional HTTP fallback mode (instead of CLI):
+
+- `OLLAMA_MODE=http`
+- `OLLAMA_BASE_URL=http://host.containers.internal:11434`
 
 ### SMTP (e-mail)
 
-Set , , , , , .
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_USE_TLS`.
 
 ### Signal (optional)
 
-Signal delivery uses host  and per-user linked profiles. Mount , Java runtime (if needed), and profile directory into / and configure:
+Signal delivery uses host `signal-cli` and per-user linked profiles. Mount `signal-cli`, Java runtime (if needed), and profile directory into `api`/`worker` and configure:
 
-- 
-- 
+- `SIGNAL_CLI_BIN`
+- `SIGNAL_CONFIG_ROOT`
+
+Users can link their own Signal device from **Settings** (QR code) when signal-cli is mounted.
 
 ## 7. TLS / public access
 
-For production/public access, put TLS in front of the  container (port 8080) using a reverse proxy such as:
+For production/public access, put TLS in front of the `web` container (port 8080) using a reverse proxy such as:
 
 - Caddy (recommended, automatic Let's Encrypt)
 - Nginx + certbot on the host
 - an external reverse proxy
 
-Set .
+Set `BASE_URL=https://your-domain`.
 
 ## 8. Updates
 
-
+```bash
+git pull
+podman compose build
+podman compose run --rm api alembic upgrade head
+podman compose up -d
+```
 
 ## 9. Backup / restore (PostgreSQL)
 
 Backup:
 
-
+```bash
+podman compose exec -T db pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" > backup.sql
+```
 
 Restore (careful: overwrites data):
 
-
+```bash
+cat backup.sql | podman compose exec -T db psql -U "$POSTGRES_USER" "$POSTGRES_DB"
+```
 
 ## 10. Troubleshooting
 
-- **DB connection errors**: check  health () and .
-- **Migrations fail**: run  and verify credentials.
-- **Ollama not reachable from container**: ensure Ollama listens on a host interface reachable from Podman and  is correct.
+- **DB connection errors**: check `db` health (`podman compose ps`) and `DATABASE_URL`.
+- **Migrations fail**: run `podman compose logs db` and verify credentials.
+- **Ollama not reachable from container**: ensure Ollama listens on a host interface reachable from Podman and `OLLAMA_HOST`/`OLLAMA_BASE_URL` is correct.
 - **No e-mail delivery**: verify SMTP settings and server logs.
-- **Signal not delivered**: verify  mount/path and linked profile in .
+- **Signal not delivered**: verify `signal-cli` mount/path and linked profile in `SIGNAL_CONFIG_ROOT`.

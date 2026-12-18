@@ -28,16 +28,24 @@ services:
       HOME: /root
       SIGNAL_CLI_BIN: ${SIGNAL_CLI_BIN:-signal-cli}
       SIGNAL_CONFIG_ROOT: /signal-profiles
+      JAVA_HOME: /opt/temurin-25-jre
+      OLLAMA_BIN: /usr/local/bin/ollama
+      OLLAMA_MODE: cli
+      OLLAMA_HOST: http://host.containers.internal:11434
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ./backend:/app
-      # Optional: mount OpenCode binary/config if you use the OpenCode CLI provider.
-      # - /home/test/.opencode/bin/opencode:/usr/local/bin/opencode:ro
-      # - /home/test/.config/opencode:/root/.config/opencode:ro
-      # - /home/test/.local/share/opencode:/root/.local/share/opencode
-      # Optional: mount signal-cli + Java runtime + per-user signal profiles.
-      # - /opt/signal-cli:/opt/signal-cli:ro
-      # - /srv/signal-profiles:/signal-profiles
+      # OpenCode CLI provider (host binary + config/data).
+      - /home/test/.opencode/bin/opencode:/usr/local/bin/opencode:ro
+      - /home/test/.config/opencode:/root/.config/opencode:ro
+      - /home/test/.local/share/opencode:/root/.local/share/opencode
+      # Ollama CLI provider (host binary). Talks to host Ollama service.
+      - /usr/local/bin/ollama:/usr/local/bin/ollama:ro
+      # Signal CLI + Java + per-user linked profiles (QR linking + notifications).
+      - /usr/local/bin/signal-cli-java:/usr/local/bin/signal-cli:ro
+      - /opt/signal-cli-0.14.11:/opt/signal-cli-0.14.11:ro
+      - /opt/temurin-25-jre:/opt/temurin-25-jre:ro
+      - /srv/signal-profiles:/signal-profiles
     ports:
       - "127.0.0.1:8000:8000"
     extra_hosts:
@@ -58,16 +66,24 @@ services:
       HOME: /root
       SIGNAL_CLI_BIN: ${SIGNAL_CLI_BIN:-signal-cli}
       SIGNAL_CONFIG_ROOT: /signal-profiles
+      JAVA_HOME: /opt/temurin-25-jre
+      OLLAMA_BIN: /usr/local/bin/ollama
+      OLLAMA_MODE: cli
+      OLLAMA_HOST: http://host.containers.internal:11434
     command: python -m app.workers.runner
     volumes:
       - ./backend:/app
-      # Optional: mount OpenCode binary/config if you use the OpenCode CLI provider.
-      # - /home/test/.opencode/bin/opencode:/usr/local/bin/opencode:ro
-      # - /home/test/.config/opencode:/root/.config/opencode:ro
-      # - /home/test/.local/share/opencode:/root/.local/share/opencode
-      # Optional: mount signal-cli + Java runtime + per-user signal profiles.
-      # - /opt/signal-cli:/opt/signal-cli:ro
-      # - /srv/signal-profiles:/signal-profiles
+      # OpenCode CLI provider (host binary + config/data).
+      - /home/test/.opencode/bin/opencode:/usr/local/bin/opencode:ro
+      - /home/test/.config/opencode:/root/.config/opencode:ro
+      - /home/test/.local/share/opencode:/root/.local/share/opencode
+      # Ollama CLI provider (host binary). Talks to host Ollama service.
+      - /usr/local/bin/ollama:/usr/local/bin/ollama:ro
+      # Signal CLI + Java + per-user linked profiles (notifications).
+      - /usr/local/bin/signal-cli-java:/usr/local/bin/signal-cli:ro
+      - /opt/signal-cli-0.14.11:/opt/signal-cli-0.14.11:ro
+      - /opt/temurin-25-jre:/opt/temurin-25-jre:ro
+      - /srv/signal-profiles:/signal-profiles
     extra_hosts:
       - "host.containers.internal:host-gateway"
     depends_on:

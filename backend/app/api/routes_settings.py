@@ -8,6 +8,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import UserOut
 from app.services.llm_adapter import SUPPORTED_PROVIDERS, default_model_for, list_models, normalize_provider
+from app.services.signal_service import get_link_status, is_profile_linked, signal_profile_dir, start_link
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -75,3 +76,24 @@ def llm_settings(provider: str | None = Query(default=None), current_user: User 
         "models_ok": bool(listing.get("ok")),
         "models_error": listing.get("error") or "",
     }
+
+
+@router.get("/signal/status")
+def signal_status(current_user: User = Depends(get_current_user)):
+    return get_link_status(user_id=str(current_user.id), account=current_user.signal_account)
+
+
+class SignalLinkStart(BaseModel):
+    force: bool = False
+
+
+@router.post("/signal/link/start")
+def signal_link_start(payload: SignalLinkStart, current_user: User = Depends(get_current_user)):
+    if not (current_user.signal_account or "").strip():
+        return {"ok": False, "status": "error", "message": "Save your Signal account number first."}
+    return start_link(
+        user_id=str(current_user.id),
+        username=current_user.username,
+        account=current_user.signal_account,
+        force=bool(payload.force),
+    )

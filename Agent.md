@@ -12,7 +12,7 @@ This repository contains the MVP of **Assistant**: a self-hosted web portal wher
 - Admin manages account status (`pending|active|blocked`), role, and deletion. Admin must not access task content, chat content, or results.
 - The system must always keep at least 2 active admins.
 - Secrets (task credentials, integration tokens) are encrypted at rest (`MASTER_KEY` / Fernet), masked in UI, never logged and never returned by API.
-- LLM integration uses an adapter (`LLM_PROVIDER`): `opencode` (CLI) or `ollama` (local HTTP API). Provider/model is selectable per user.
+- LLM integration uses an adapter (`LLM_PROVIDER`): `opencode` (CLI) or `ollama` (CLI by default, optional HTTP API). Provider/model is selectable per user.
 - AI feasibility assessment is advisory; saving a task is allowed despite warnings.
 - Notifications are sent only to the task owner ("Note to Self"), never to third parties.
 - Signal integration uses host `signal-cli` (QR-linked account, per-user profile). E-mail uses SMTP.

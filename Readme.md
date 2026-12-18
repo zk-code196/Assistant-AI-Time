@@ -18,7 +18,7 @@ Assistant is a self-hosted web portal for managing personal AI-assisted tasks. E
 - Task scheduling (one-time / recurring), manual run, run history, and encrypted per-task secrets (Fernet / `MASTER_KEY`).
 - AI adapter with selectable provider and model per user:
   - `opencode` (CLI, e.g. `opencode run --model ...`)
-  - `ollama` (local HTTP API, e.g. `http://host.containers.internal:11434`)
+  - `ollama` (CLI by default; optional HTTP API mode)
 - Notifications to the owner only ("Note to Self"): e-mail (SMTP) and optional Signal via host `signal-cli`.
 - UI language: English by default, with Polish available as a selectable language in settings.
 

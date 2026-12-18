@@ -20,7 +20,7 @@
 
 ## AI / integrations
 - **OpenCode CLI** (`opencode run`) - optional LLM provider via local CLI.
-- **Ollama HTTP API** - optional local LLM provider (`/api/generate`, `/api/tags`).
+- **Ollama CLI** - default local LLM provider (`ollama run` / `ollama list`). HTTP API mode is optional fallback.
 - **SMTP** - e-mail verification codes and notifications.
 - **signal-cli** (host binary, optional) - Signal "Note to Self" notifications.
 

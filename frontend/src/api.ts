@@ -4,6 +4,8 @@ export type User = {
   signal_account?: string | null; llm_provider?: string; llm_model?: string | null;
 };
 export type LlmSettings = { provider: string; providers: string[]; model: string; default_model: string; models: string[]; models_ok: boolean; models_error: string };
+
+export type SignalLinkStatus = { ok?: boolean; status: string; linked?: boolean; uri?: string | null; message?: string; device_name?: string; profile_dir_configured?: boolean; signal_cli_available?: boolean };
 export type Task = {
   id: string; user_id: string; title: string; description: string; task_type: string; status: string;
   action_type: string; action_params_json: any; notify_channels_json: any; connection_refs_json: any;
@@ -25,12 +27,14 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (token) headers['Authorization'] = `Bearer ${token}`;
   const res = await fetch(path, { ...init, headers });
   if (!res.ok) {
+    const text = await res.text();
     let msg = `${res.status}`;
-    try { const j = await res.json(); msg = j.detail || j.error || JSON.stringify(j); } catch { msg = await res.text() || msg; }
+    try { const j = JSON.parse(text); msg = j.detail || j.error || JSON.stringify(j); } catch { msg = text || msg; }
     throw new Error(msg);
   }
   if (res.status === 204) return undefined as T;
-  return res.json();
+  const text = await res.text();
+  return text ? JSON.parse(text) as T : (undefined as T);
 }
 
 export type CodeResponse = { ok: boolean; message: string; expires_in_minutes: number; dev_code?: string | null };
@@ -62,4 +66,6 @@ export const api = {
   getSettings: () => req<User>('/api/settings/me'),
   updateSettings: (data: any) => req<User>('/api/settings/me', {method:'PUT', body: JSON.stringify(data)}),
   getLlmSettings: (provider?: string) => req<LlmSettings>('/api/settings/llm' + (provider ? `?provider=${encodeURIComponent(provider)}` : '')),
+  signalStatus: () => req<SignalLinkStatus>('/api/settings/signal/status'),
+  signalLinkStart: (force=false) => req<SignalLinkStatus>('/api/settings/signal/link/start', {method:'POST', body: JSON.stringify({force})}),
 };

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { Routes, Route, Link, useNavigate, Navigate } from 'react-router-dom'
 import { api, clearToken, getToken, setToken, Task, TaskRun, User } from './api'
 import { I18nProvider, useI18n } from './i18n'
@@ -744,6 +745,7 @@ function NewTaskPage({ user }: { user: User }) {
 }
 
 function TaskDetail() {
+  const { t, locale } = useI18n()
   const id = window.location.pathname.split('/').pop()!
   const [task, setTask] = useState<Task | null>(null)
   const [runs, setRuns] = useState<TaskRun[]>([])
@@ -965,6 +967,8 @@ function SettingsPage({ user, onSaved }: { user: User; onSaved: () => Promise<an
   const [llmLoading, setLlmLoading] = useState(false)
   const [msg, setMsg] = useState('')
   const [signalMsg, setSignalMsg] = useState('')
+  const [signalLink, setSignalLink] = useState<any>(null)
+  const [signalBusy, setSignalBusy] = useState(false)
   const [err, setErr] = useState('')
 
   async function loadModels(provider: string) {
@@ -995,12 +999,53 @@ function SettingsPage({ user, onSaved }: { user: User; onSaved: () => Promise<an
     } catch(e:any){ setErr(e.message) }
   }
 
+  async function refreshSignalStatus() {
+    try {
+      const st = await api.signalStatus()
+      setSignalLink(st)
+      return st
+    } catch (e:any) {
+      setSignalLink({ status: 'error', message: e.message })
+      return null
+    }
+  }
+
+  useEffect(() => { refreshSignalStatus() }, [])
+
+  useEffect(() => {
+    if (!signalLink || signalLink.status !== 'linking') return
+    const id = window.setInterval(async () => {
+      const st = await refreshSignalStatus()
+      if (st && st.status !== 'linking') window.clearInterval(id)
+    }, 2500)
+    return () => window.clearInterval(id)
+  }, [signalLink?.status])
+
+  async function startSignalLink(force=false) {
+    setErr(''); setSignalMsg(''); setSignalBusy(true)
+    try {
+      const st = await api.signalLinkStart(force)
+      setSignalLink(st)
+      if (st?.linked) setSignalMsg(t('settings.signal_linked'))
+    } catch(e:any) {
+      setErr(e.message)
+    } finally {
+      setSignalBusy(false)
+    }
+  }
+
   async function saveSignal(e: React.FormEvent) {
     e.preventDefault(); setErr(''); setSignalMsg('')
     try {
       await api.updateProfile({ signal_account: signalAccount.trim() })
       await onSaved()
       setSignalMsg(t('settings.signal_saved'))
+      // Start/show linking QR after saving a non-empty account.
+      if (signalAccount.trim()) {
+        await startSignalLink(false)
+      } else {
+        setSignalLink(null)
+      }
     } catch(e:any){ setErr(e.message) }
   }
 
@@ -1037,7 +1082,7 @@ function SettingsPage({ user, onSaved }: { user: User; onSaved: () => Promise<an
           <label>{t('settings.llm_provider')}</label>
           <select value={llmProvider} onChange={e=>{ setLlmProvider(e.target.value); setLlmModel('') }}>
             <option value="opencode">OpenCode (CLI)</option>
-            <option value="ollama">Ollama (local HTTP)</option>
+            <option value="ollama">Ollama (CLI)</option>
           </select>
           <label>{t('settings.llm_model')} {llmLoading ? t('settings.llm_loading') : ''}</label>
           {llmModels.length > 0 ? (
@@ -1064,8 +1109,26 @@ function SettingsPage({ user, onSaved }: { user: User; onSaved: () => Promise<an
         <form onSubmit={saveSignal}>
           <label>{t('settings.signal_label')}</label>
           <input value={signalAccount} onChange={e=>setSignalAccount(e.target.value)} placeholder="+48500600700 or UUID (ACI)" />
-          <div className="row" style={{marginTop:8}}><button type="submit">{t('settings.signal_save')}</button></div>
+          <div className="row" style={{marginTop:8, gap:8, flexWrap:'wrap'}}>
+            <button type="submit" disabled={signalBusy}>{t('settings.signal_save')}</button>
+            <button type="button" onClick={()=>startSignalLink(false)} disabled={signalBusy || !signalAccount.trim()}>{t('settings.signal_link')}</button>
+            <button type="button" onClick={()=>startSignalLink(true)} disabled={signalBusy || !signalAccount.trim()}>{t('settings.signal_new_qr')}</button>
+            <button type="button" onClick={refreshSignalStatus} disabled={signalBusy}>{t('settings.signal_refresh')}</button>
+          </div>
         </form>
+        {signalLink && (
+          <div style={{marginTop:12}}>
+            <p className="small"><strong>{t('settings.signal_status')}</strong> {signalLink.linked ? t('settings.signal_linked') : (signalLink.status || 'unknown')}</p>
+            {signalLink.message && <p className="muted small">{signalLink.message}</p>}
+            {signalLink.device_name && <p className="muted small">{t('settings.signal_device_name')} <code>{signalLink.device_name}</code></p>}
+            {signalLink.uri && (
+              <div style={{marginTop:10, padding:12, border:'1px solid var(--border)', borderRadius:8, display:'inline-block', background:'#fff'}}>
+                <QRCodeSVG value={signalLink.uri} size={220} includeMargin />
+              </div>
+            )}
+            {signalLink.uri && <p className="muted small" style={{marginTop:8}}>{t('settings.signal_scan_hint')}</p>}
+          </div>
+        )}
         <p className="muted small">{t('settings.signal_note')}</p>
         <p className="muted small">{t('settings.reset_note')}</p>
       </div>

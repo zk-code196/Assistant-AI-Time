@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # Dev only: return the verification code in the API response (never enable on a shared host).
     auth_dev_show_codes: bool = False
 
-    # LLM provider: "opencode" (CLI) or "ollama" (local HTTP API). User can override per account.
+    # LLM provider: "opencode" (CLI) or "ollama" (CLI by default). User can override per account.
     llm_provider: str = "opencode"
     llm_model: str = ""  # empty = use provider default (opencode_model / ollama_model)
 
@@ -26,7 +26,10 @@ class Settings(BaseSettings):
     opencode_agent: str = "plan"
     opencode_timeout_seconds: int = 120
 
-    ollama_base_url: str = "http://host.docker.internal:11434"
+    # Ollama: CLI mode is default ("ollama run/list"). HTTP API mode is kept as fallback.
+    ollama_mode: str = "cli"  # cli | http
+    ollama_bin: str = "ollama"
+    ollama_base_url: str = "http://host.containers.internal:11434"
     ollama_model: str = "qwen3.8:latest"
     ollama_timeout_seconds: int = 120
 

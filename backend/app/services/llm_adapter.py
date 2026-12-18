@@ -45,14 +45,18 @@ def run_prompt(
 ) -> LLMResult:
     p, m = resolve_provider_model(provider, model)
     if p == "ollama":
-        return _run_ollama(prompt, model=m, timeout=timeout)
+        if (settings.ollama_mode or "cli").strip().lower() == "http":
+            return _run_ollama_http(prompt, model=m, timeout=timeout)
+        return _run_ollama_cli(prompt, model=m, timeout=timeout)
     return _run_opencode(prompt, model=m, timeout=timeout)
 
 
 def list_models(provider: str | None = None) -> dict:
     p = normalize_provider(provider)
     if p == "ollama":
-        return _list_ollama_models()
+        if (settings.ollama_mode or "cli").strip().lower() == "http":
+            return _list_ollama_models_http()
+        return _list_ollama_models_cli()
     return _list_opencode_models()
 
 
@@ -121,6 +125,37 @@ def _list_opencode_models() -> dict:
 
 
 def _run_ollama(prompt: str, model: str, timeout: int | None = None) -> LLMResult:
+    # Backward-compatible alias; CLI is the default mode.
+    if (settings.ollama_mode or "cli").strip().lower() == "http":
+        return _run_ollama_http(prompt, model=model, timeout=timeout)
+    return _run_ollama_cli(prompt, model=model, timeout=timeout)
+
+
+def _run_ollama_cli(prompt: str, model: str, timeout: int | None = None) -> LLMResult:
+    cmd = [settings.ollama_bin, "run", model or settings.ollama_model, prompt]
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout or settings.ollama_timeout_seconds,
+            check=False,
+        )
+    except FileNotFoundError:
+        return LLMResult(ok=False, output="", error=f"Ollama binary not found: {settings.ollama_bin}", exit_code=127, provider="ollama", model=model)
+    except subprocess.TimeoutExpired:
+        return LLMResult(ok=False, output="", error=f"Ollama timeout after {timeout or settings.ollama_timeout_seconds}s", exit_code=124, provider="ollama", model=model)
+
+    stdout = (proc.stdout or "").strip()
+    stderr = (proc.stderr or "").strip()
+    if proc.returncode != 0:
+        return LLMResult(ok=False, output=stdout, error=stderr or f"Ollama exited with code {proc.returncode}", exit_code=proc.returncode, provider="ollama", model=model)
+    if not stdout:
+        return LLMResult(ok=False, output="", error=stderr or "Ollama returned empty response", exit_code=1, provider="ollama", model=model)
+    return LLMResult(ok=True, output=stdout, error=stderr, exit_code=0, provider="ollama", model=model)
+
+
+def _run_ollama_http(prompt: str, model: str, timeout: int | None = None) -> LLMResult:
     base = settings.ollama_base_url.rstrip("/")
     payload = {"model": model or settings.ollama_model, "prompt": prompt, "stream": False}
     try:
@@ -145,6 +180,41 @@ def _run_ollama(prompt: str, model: str, timeout: int | None = None) -> LLMResul
 
 
 def _list_ollama_models() -> dict:
+    if (settings.ollama_mode or "cli").strip().lower() == "http":
+        return _list_ollama_models_http()
+    return _list_ollama_models_cli()
+
+
+def _list_ollama_models_cli() -> dict:
+    cmd = [settings.ollama_bin, "list"]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
+    except FileNotFoundError:
+        return {"ok": False, "provider": "ollama", "models": [], "error": f"Ollama binary not found: {settings.ollama_bin}"}
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "provider": "ollama", "models": [], "error": "Ollama models timeout"}
+    if proc.returncode != 0:
+        return {"ok": False, "provider": "ollama", "models": [], "error": (proc.stderr or proc.stdout or "ollama list failed").strip()[:500]}
+    models = []
+    for i, line in enumerate((proc.stdout or "").splitlines()):
+        raw = line.strip()
+        if not raw:
+            continue
+        # skip header like: NAME ID SIZE MODIFIED
+        if i == 0 and raw.lower().startswith("name"):
+            continue
+        name = raw.split()[0].strip()
+        if name and name.lower() != "name":
+            models.append(name)
+    # de-dup preserve order
+    seen=set(); out=[]
+    for m in models:
+        if m not in seen:
+            seen.add(m); out.append(m)
+    return {"ok": True, "provider": "ollama", "models": out, "error": ""}
+
+
+def _list_ollama_models_http() -> dict:
     base = settings.ollama_base_url.rstrip("/")
     try:
         with httpx.Client(timeout=15) as client:
