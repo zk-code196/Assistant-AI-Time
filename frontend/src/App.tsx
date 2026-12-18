@@ -1085,14 +1085,15 @@ function SettingsPage({ user, onSaved }: { user: User; onSaved: () => Promise<an
             <option value="ollama">Ollama (CLI)</option>
           </select>
           <label>{t('settings.llm_model')} {llmLoading ? t('settings.llm_loading') : ''}</label>
-          {llmModels.length > 0 ? (
-            <select value={llmModel} onChange={e=>setLlmModel(e.target.value)}>
-              <option value="">{t('settings.llm_default')}</option>
-              {llmModels.map(m => <option key={m} value={m}>{m}</option>)}
-            </select>
-          ) : (
-            <input value={llmModel} onChange={e=>setLlmModel(e.target.value)} placeholder="e.g. qwen3.8:latest or opencode/big-pickle" />
-          )}
+          {(() => {
+            const modelOptions = Array.from(new Set([...(llmModel ? [llmModel] : []), ...llmModels]))
+            return (
+              <select value={llmModel} onChange={e=>setLlmModel(e.target.value)}>
+                <option value="">{t('settings.llm_default')}</option>
+                {modelOptions.map(m => <option key={m} value={m}>{m}</option>)}
+              </select>
+            )
+          })()}
           {llmModelsErr && <div className="muted small" style={{marginTop:6}}>{t('settings.llm_models_error')} {llmModelsErr}</div>}
           <div className="muted small" style={{marginTop:6}}>{t('settings.llm_note')}</div>
 
